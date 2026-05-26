@@ -1,0 +1,635 @@
+{
+  "info": {
+    "name": "Verita AI Marketplace API",
+    "description": "Complete API collection for the Verita AI talent marketplace.\n\n## Setup\n1. Run: `docker-compose up -d`\n2. Run: `python manage.py migrate`\n3. Run: `python manage.py seed_data`\n4. Import this collection into Postman\n5. Set environment variable `BASE_URL = http://localhost:8000`\n\n## Test Credentials (after seed_data)\n- Expert: `expert_001@verita-ai.com` / `expert123456`\n- Client: `anthropic@verita-ai.com` / `client123456`\n- Ops: `ops@verita-ai.com` / `ops123456`",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "BASE_URL", "value": "http://localhost:8000", "type": "string" },
+    { "key": "EXPERT_TOKEN", "value": "", "type": "string" },
+    { "key": "CLIENT_TOKEN", "value": "", "type": "string" },
+    { "key": "OPS_TOKEN", "value": "", "type": "string" },
+    { "key": "LISTING_ID", "value": "", "type": "string" },
+    { "key": "APPLICATION_ID", "value": "", "type": "string" },
+    { "key": "EXPERT_ID", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Get Expert Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.collectionVariables.set('EXPERT_TOKEN', json.access);",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has access token', () => pm.expect(json.access).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{BASE_URL}}/api/v1/auth/token/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"expert_001@verita-ai.com\",\n  \"password\": \"expert123456\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Client Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.collectionVariables.set('CLIENT_TOKEN', json.access);",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{BASE_URL}}/api/v1/auth/token/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"anthropic@verita-ai.com\",\n  \"password\": \"client123456\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Ops Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.collectionVariables.set('OPS_TOKEN', json.access);",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{BASE_URL}}/api/v1/auth/token/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"ops@verita-ai.com\",\n  \"password\": \"ops123456\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Refresh Token",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{BASE_URL}}/api/v1/auth/token/refresh/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh\": \"<paste_refresh_token_here>\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Accounts — Expert",
+      "item": [
+        {
+          "name": "Register Expert",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.collectionVariables.set('EXPERT_ID', json.id);",
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Status is pending', () => pm.expect(json.status).to.eql('pending'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{BASE_URL}}/api/v1/accounts/experts/register/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"newexpert@test.com\",\n  \"password\": \"securepass123\",\n  \"first_name\": \"Jane\",\n  \"last_name\": \"Doe\",\n  \"domain\": \"engineering\",\n  \"bio\": \"Senior ML engineer with 8 years experience.\",\n  \"years_experience\": 8,\n  \"linkedin_url\": \"https://linkedin.com/in/janedoe\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get My Profile",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has skill_vector', () => pm.expect(pm.response.json().skill_vector).to.be.an('object'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{EXPERT_TOKEN}}" }],
+            "url": "{{BASE_URL}}/api/v1/accounts/me/"
+          }
+        },
+        {
+          "name": "Update My Profile (PATCH)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{EXPERT_TOKEN}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{BASE_URL}}/api/v1/accounts/me/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bio\": \"Updated bio with more detail about my ML expertise.\",\n  \"years_experience\": 9\n}"
+            }
+          }
+        },
+        {
+          "name": "View Public Expert Profile",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{EXPERT_TOKEN}}" }],
+            "url": "{{BASE_URL}}/api/v1/accounts/experts/{{EXPERT_ID}}/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Accounts — Ops",
+      "item": [
+        {
+          "name": "List Pending Experts",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Returns array', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{OPS_TOKEN}}" }],
+            "url": "{{BASE_URL}}/api/v1/accounts/ops/experts/pending/"
+          }
+        },
+        {
+          "name": "Activate Expert",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Status is active', () => pm.expect(pm.response.json().status).to.eql('active'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{OPS_TOKEN}}" }],
+            "url": "{{BASE_URL}}/api/v1/accounts/ops/experts/{{EXPERT_ID}}/activate/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Marketplace — Listings",
+      "item": [
+        {
+          "name": "List Open Listings",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has results', () => pm.expect(json.results).to.be.an('array'));",
+                  "if (json.results.length > 0) {",
+                  "  pm.collectionVariables.set('LISTING_ID', json.results[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{EXPERT_TOKEN}}" }],
+            "url": {
+              "raw": "{{BASE_URL}}/api/v1/marketplace/listings/?domain=engineering",
+              "query": [{ "key": "domain", "value": "engineering" }]
+            }
+          }
+        },
+        {
+          "name": "Get Listing Detail",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has required_skills', () => pm.expect(pm.response.json().required_skills).to.be.an('object'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{EXPERT_TOKEN}}" }],
+            "url": "{{BASE_URL}}/api/v1/marketplace/listings/{{LISTING_ID}}/"
+          }
+        },
+        {
+          "name": "Create Listing (Client)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.collectionVariables.set('LISTING_ID', json.id);",
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{CLIENT_TOKEN}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{BASE_URL}}/api/v1/marketplace/listings/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Advanced Python Evaluation Task\",\n  \"description\": \"Evaluate Python code snippets for safety, correctness, and idiomatic style. Background in systems programming preferred.\",\n  \"required_skills\": {\"python\": 0.8, \"system_design\": 0.6},\n  \"required_domain\": \"engineering\",\n  \"required_tier\": \"standard\",\n  \"pay_rate\": \"135.00\",\n  \"pay_type\": \"hourly\",\n  \"capacity\": 12\n}"
+            }
+          }
+        },
+        {
+          "name": "Update Listing Status (Client PATCH)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{CLIENT_TOKEN}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{BASE_URL}}/api/v1/marketplace/listings/{{LISTING_ID}}/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"open\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Marketplace — Applications",
+      "item": [
+        {
+          "name": "Apply to Listing",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.collectionVariables.set('APPLICATION_ID', json.id);",
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Status is applied', () => pm.expect(json.status).to.eql('applied'));",
+                  "pm.test('Has match score', () => pm.expect(parseFloat(json.match_score)).to.be.above(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{EXPERT_TOKEN}}" }],
+            "url": "{{BASE_URL}}/api/v1/marketplace/listings/{{LISTING_ID}}/apply/"
+          }
+        },
+        {
+          "name": "Apply to Listing (duplicate — expect 409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 409 on duplicate', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{EXPERT_TOKEN}}" }],
+            "url": "{{BASE_URL}}/api/v1/marketplace/listings/{{LISTING_ID}}/apply/"
+          }
+        },
+        {
+          "name": "My Applications",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has results', () => pm.expect(pm.response.json().results).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{EXPERT_TOKEN}}" }],
+            "url": {
+              "raw": "{{BASE_URL}}/api/v1/marketplace/applications/?status=applied",
+              "query": [{ "key": "status", "value": "applied" }]
+            }
+          }
+        },
+        {
+          "name": "Withdraw Application",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Status is withdrawn', () => pm.expect(pm.response.json().status).to.eql('withdrawn'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{EXPERT_TOKEN}}" }],
+            "url": "{{BASE_URL}}/api/v1/marketplace/applications/{{APPLICATION_ID}}/withdraw/"
+          }
+        },
+        {
+          "name": "Get My Recommendations",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has results', () => pm.expect(pm.response.json().results).to.be.an('array'));",
+                  "pm.test('Sorted by match score', () => {",
+                  "  const results = pm.response.json().results;",
+                  "  if (results.length > 1) {",
+                  "    pm.expect(parseFloat(results[0].match_score)).to.be.at.least(parseFloat(results[1].match_score));",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{EXPERT_TOKEN}}" }],
+            "url": "{{BASE_URL}}/api/v1/marketplace/recommendations/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Marketplace — Ops",
+      "item": [
+        {
+          "name": "List Applications for Listing",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sorted by match score desc', () => {",
+                  "  const results = pm.response.json().results;",
+                  "  if (results.length > 1) {",
+                  "    pm.expect(parseFloat(results[0].match_score)).to.be.at.least(parseFloat(results[1].match_score));",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{OPS_TOKEN}}" }],
+            "url": "{{BASE_URL}}/api/v1/marketplace/ops/listings/{{LISTING_ID}}/applications/"
+          }
+        },
+        {
+          "name": "Advance Application → Screening",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Status is screening', () => pm.expect(pm.response.json().status).to.eql('screening'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{OPS_TOKEN}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{BASE_URL}}/api/v1/marketplace/ops/applications/{{APPLICATION_ID}}/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"screening\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Advance Application → Interview Scheduled",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{OPS_TOKEN}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{BASE_URL}}/api/v1/marketplace/ops/applications/{{APPLICATION_ID}}/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"interview_scheduled\",\n  \"calendly_event_uri\": \"https://calendly.com/events/abc123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Advance Application → Accepted",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{OPS_TOKEN}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{BASE_URL}}/api/v1/marketplace/ops/applications/{{APPLICATION_ID}}/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"accepted\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Reject Application",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{OPS_TOKEN}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{BASE_URL}}/api/v1/marketplace/ops/applications/{{APPLICATION_ID}}/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"rejected\",\n  \"rejection_reason\": \"Skills not aligned with current project needs.\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Scoring",
+      "item": [
+        {
+          "name": "Submit Score (Client)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 202 Accepted', () => pm.response.to.have.status(202));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{CLIENT_TOKEN}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{BASE_URL}}/api/v1/scoring/submit/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expert_id\": \"{{EXPERT_ID}}\",\n  \"listing_id\": \"{{LISTING_ID}}\",\n  \"accuracy\": 0.92,\n  \"speed\": 0.85,\n  \"consistency\": 0.88,\n  \"tasks_completed\": 47,\n  \"tasks_reviewed\": 47\n}"
+            }
+          }
+        },
+        {
+          "name": "My Scores",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has results', () => pm.expect(pm.response.json().results).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{EXPERT_TOKEN}}" }],
+            "url": "{{BASE_URL}}/api/v1/scoring/me/"
+          }
+        },
+        {
+          "name": "Leaderboard — All Domains",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has results', () => pm.expect(pm.response.json().results).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{EXPERT_TOKEN}}" }],
+            "url": "{{BASE_URL}}/api/v1/scoring/leaderboard/"
+          }
+        },
+        {
+          "name": "Leaderboard — Engineering Domain",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{EXPERT_TOKEN}}" }],
+            "url": {
+              "raw": "{{BASE_URL}}/api/v1/scoring/leaderboard/?domain=engineering",
+              "query": [{ "key": "domain", "value": "engineering" }]
+            }
+          }
+        },
+        {
+          "name": "My Leaderboard Position",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 or 404', () => {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 404]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{EXPERT_TOKEN}}" }],
+            "url": "{{BASE_URL}}/api/v1/scoring/leaderboard/me/"
+          }
+        }
+      ]
+    }
+  ]
+}
